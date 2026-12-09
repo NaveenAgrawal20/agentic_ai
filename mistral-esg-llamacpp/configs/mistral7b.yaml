@@ -1,0 +1,27 @@
+# Real run: QLoRA on Mistral-7B-Instruct-v0.3. Needs a CUDA GPU (Colab T4 is too slow/small for bf16;
+# use an L4/A10G/A100 or a 24 GB card). Download: ~14.5 GB safetensors.
+run_name: mistral7b-esg-qlora
+model:
+  name: mistralai/Mistral-7B-Instruct-v0.3
+  revision: c170c708c41dac9275d15a8fff4eca08d52bab71
+  merge_system_into_user: true      # Mistral's chat template has no system role
+  quantization: {load_in_4bit: true, quant_type: nf4, double_quant: true, compute_dtype: bfloat16}
+  precision: bf16
+lora: {r: 16, alpha: 32, dropout: 0.05, target_modules: all-linear}
+data: {dir: data/processed, max_train_examples: null, max_eval_examples: null}
+train:
+  max_seq_length: 768
+  epochs: 2
+  max_steps: -1
+  per_device_batch_size: 4
+  grad_accum: 4
+  learning_rate: 2.0e-4
+  lr_scheduler: cosine
+  warmup_ratio: 0.03
+  weight_decay: 0.0
+  eval_steps: 25
+  logging_steps: 5
+  seed: 42
+  gradient_checkpointing: true
+output_dir: outputs/mistral7b-esg-qlora
+mlflow: {tracking_uri: sqlite:///mlflow.db, experiment: esg-llamacpp}

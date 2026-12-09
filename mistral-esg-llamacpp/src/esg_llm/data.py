@@ -201,10 +201,19 @@ def main(argv: list[str] | None = None) -> dict:
     (args.out / "val_perplexity.txt").write_text(perplexity_text(splits["val"]), encoding="utf-8")
 
     manifest = {
-        "source": {"repo": DATASET_REPO, "revision": DATASET_REVISION, "file": DATASET_FILE,
-                   "sha256": DATASET_SHA256, "license": "apache-2.0"},
-        "split": {"method": "sha256(seed:ref_doc::ref_page)", "seed": "esg-v1",
-                  "val_frac": args.val_frac, "test_frac": args.test_frac},
+        "source": {
+            "repo": DATASET_REPO,
+            "revision": DATASET_REVISION,
+            "file": DATASET_FILE,
+            "sha256": DATASET_SHA256,
+            "license": "apache-2.0",
+        },
+        "split": {
+            "method": "sha256(seed:ref_doc::ref_page)",
+            "seed": "esg-v1",
+            "val_frac": args.val_frac,
+            "test_frac": args.test_frac,
+        },
         "counts": counts,
         "answer_distribution": {
             s: {k: sum(e.answer == k for e in splits[s]) for k in LETTERS[:4]} for s in SPLITS

@@ -4,8 +4,19 @@ from esg_llm import data
 
 
 def _row(qid, q, ans="B", doc="GRI.pdf", page="1", src="passage"):
-    return {"query_id": qid, "query": q, "answer": ans, "A": "a", "B": "b", "C": "c", "D": "d",
-            "Z": "Not sure", "ref_doc": doc, "ref_page": page, "source_text": src}
+    return {
+        "query_id": qid,
+        "query": q,
+        "answer": ans,
+        "A": "a",
+        "B": "b",
+        "C": "c",
+        "D": "d",
+        "Z": "Not sure",
+        "ref_doc": doc,
+        "ref_page": page,
+        "source_text": src,
+    }
 
 
 def test_clean_text_strips_controls_and_whitespace():
@@ -16,8 +27,8 @@ def test_clean_text_strips_controls_and_whitespace():
 def test_parse_rows_drops_invalid_and_duplicates():
     rows = [
         _row("1", "What is GRI?"),
-        _row("2", "what is gri?  "),          # duplicate after normalisation
-        _row("3", "Bad answer", ans="E"),     # invalid label
+        _row("2", "what is gri?  "),  # duplicate after normalisation
+        _row("3", "Bad answer", ans="E"),  # invalid label
         {**_row("4", "Missing option"), "C": ""},
         _row("5", "Scope 3?", ans="d"),
     ]
@@ -50,17 +61,18 @@ def test_record_format_targets_letter_and_text():
 
 
 def test_corpus_dedup_and_main_end_to_end(tmp_path):
-    rows = [_row(str(i), f"question {i}", doc=f"d{i % 30}", page="2", src=f"text {i % 30}")
-            for i in range(300)]
+    rows = [
+        _row(str(i), f"question {i}", doc=f"d{i % 30}", page="2", src=f"text {i % 30}") for i in range(300)
+    ]
     csv_path = tmp_path / "in.csv"
     import csv as _csv
+
     with csv_path.open("w", newline="") as f:
         w = _csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
     out = tmp_path / "out"
-    manifest = data.main(["--csv", str(csv_path), "--out", str(out),
-                          "--manifest", str(tmp_path / "m.json")])
+    manifest = data.main(["--csv", str(csv_path), "--out", str(out), "--manifest", str(tmp_path / "m.json")])
     assert manifest["counts"]["corpus_passages"] == 30
     assert manifest["group_overlap"] == {"train_test": 0, "train_val": 0}
     n = sum(manifest["counts"][s] for s in data.SPLITS)
