@@ -1,0 +1,50 @@
+{
+  "source": {
+    "repo": "cy0307/ESGenius",
+    "revision": "5fefe34feb69bf7fa5a9ad2cf1195c9cef7e0654",
+    "file": "data/ESGenius_w_ref_1136q.csv",
+    "sha256": "f98a56c3ad2ceac78ed9317b88229bcdabf112e79771a8734d2e82bfe6add55b",
+    "license": "apache-2.0"
+  },
+  "split": {
+    "method": "sha256(seed:ref_doc::ref_page)",
+    "seed": "esg-v1",
+    "val_frac": 0.1,
+    "test_frac": 0.15
+  },
+  "counts": {
+    "train": 869,
+    "val": 101,
+    "test": 165,
+    "corpus_passages": 1079
+  },
+  "answer_distribution": {
+    "train": {
+      "A": 211,
+      "B": 223,
+      "C": 213,
+      "D": 222
+    },
+    "val": {
+      "A": 28,
+      "B": 25,
+      "C": 23,
+      "D": 25
+    },
+    "test": {
+      "A": 45,
+      "B": 36,
+      "C": 47,
+      "D": 37
+    }
+  },
+  "group_overlap": {
+    "train_test": 0,
+    "train_val": 0
+  },
+  "split_ids_sha256": {
+    "train": "d0e50e4b4cce71c3",
+    "val": "f7b69bf6e8665743",
+    "test": "43ff16b6afb41f32"
+  }
+}
