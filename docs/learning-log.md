@@ -19,6 +19,24 @@ Keep entries concise and free of credentials, personal data, raw provider output
 - Decision: PostgreSQL and managed OIDC are proposals awaiting milestone-specific validation; documented delivery flows do not authorize deployment.
 - Next: resume milestone 1 from `entrypoint.md`. Git delivery result is reported separately; laptop environment activation remains pending.
 
+## 2026-12-09 — mistral-esg-llamacpp: fine-tune → GGUF → benchmark → serve → RAG (smoke pipeline)
+- Goal: learn an end-to-end local-LLM workflow (LoRA SFT, llama.cpp quantization, benchmarking, serving, RAG). Concepts: completion-only loss, GGUF quant trade-offs, fixed-token latency, paired significance tests, RRF.
+- Added `mistral-esg-llamacpp/` (own uv lock, `entrypoint.md`, `decisions.md` D-01…D-15), root ADR-005, a `flow.md` section, and the `.github/workflows/mistral-esg-llamacpp.yml` workflow.
+- Data: ESGenius (Apache-2.0) at a pinned revision with a sha256 check; split by source passage into 869/101/165 with zero overlap.
+- Ran on a 4-core CPU without a GPU, using Qwen2.5-0.5B-Instruct (smoke). 60-step LoRA took 726 s. llama.cpp `b13119` produced F16/Q8_0/Q4_K_M. Benchmarks are in `mistral-esg-llamacpp/results/`: test exact match base 24.2% → fine-tuned 59.4% (McNemar p=4.1e-11); Q8_0 cut p50 latency by 58.6% vs F16 with +0.023 val PPL and a non-significant −1.8 pp exact-match change. Hybrid retrieval roughly tied dense (MRR@10 0.628 vs 0.619). RAG reached 64.2% vs 57.6% closed-book (p=0.035), with 0% citations.
+- Verification commands and outcomes:
+  - `uv run --frozen --extra cpu pytest -q`: 55 passed. This includes a real llama.cpp tiny-model conversion.
+  - `ruff check` and `ruff format --check`: clean.
+  - `scripts/smoke_pipeline.sh --ci`, run in an isolated copy: exit 0.
+  - `docker compose up -d llama-server`: healthy, and `/v1/chat/completions` answered.
+- Not verified:
+  - GitHub Actions: the branch was not pushed from the session.
+  - The agent Docker image: the build failed on the sandbox's TLS interception (`UnknownIssuer`).
+  - Langfuse ingestion into a live instance: only span creation was tested, plus the export failing without breaking answers.
+  - Mistral-7B and GPU numbers: the GPU run needs approval and a ≥24 GB GPU.
+- No paid provider calls. The LLM judge and the RAGAS judge are local Phi-4-mini Q4_K_M.
+- Next small step: get approval for the Mistral-7B QLoRA GPU run (`configs/mistral7b.yaml`, `configs/bench_mistral7b.yaml`). Otherwise try D-14 (option shuffling) on the smoke model.
+
 ## Entry template
 - Date and milestone:
 - Goal and concept learned:
