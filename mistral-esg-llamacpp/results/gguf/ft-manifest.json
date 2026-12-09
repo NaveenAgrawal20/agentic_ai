@@ -1,0 +1,37 @@
+{
+  "name": "ft",
+  "source": "outputs/qwen05b-esg-lora-smoke/merged",
+  "llama_cpp_commit": "d2640767401fd480bd939b18209b460b57a648a4",
+  "files": {
+    "F16": {
+      "path": "models/gguf/ft-F16.gguf",
+      "seconds": 6.527583765999907,
+      "bytes": 994156512,
+      "sha256": "53d34072fc4d7655504add147abd4197e63c99f407eaecf272bb1590e836975a",
+      "version": 3,
+      "architecture": "qwen2",
+      "file_type": 1,
+      "tensors": 290
+    },
+    "Q8_0": {
+      "path": "models/gguf/ft-Q8_0.gguf",
+      "seconds": 2.170334837999917,
+      "bytes": 531067872,
+      "sha256": "225d06a3eb214cc3bab360bafb7ed77f5d13c3a2d3caa86d3af54c4716a6c226",
+      "version": 3,
+      "architecture": "qwen2",
+      "file_type": 7,
+      "tensors": 290
+    },
+    "Q4_K_M": {
+      "path": "models/gguf/ft-Q4_K_M.gguf",
+      "seconds": 3.6217323870000655,
+      "bytes": 397807584,
+      "sha256": "33c6e8e41a263b807e6a06c8249da196cd0bd45d36306a8e98e75a714d3f0e85",
+      "version": 3,
+      "architecture": "qwen2",
+      "file_type": 15,
+      "tensors": 290
+    }
+  }
+}
