@@ -1,0 +1,18 @@
+{
+  "backend": "llamacpp:esg",
+  "n": 165,
+  "top_k": 3,
+  "rag_exact_match": 0.6424242424242425,
+  "grounded_rate": 0.0,
+  "gold_passage_in_context": 0.8909090909090909,
+  "latency_p50_s": 1.4406907219999994,
+  "faithfulness": 0.5833333333333334,
+  "faithfulness_n": 18,
+  "context_recall": 0.8,
+  "context_recall_n": 20,
+  "llm_context_precision_with_reference": 0.7416666666170834,
+  "llm_context_precision_with_reference_n": 20,
+  "ragas_n": 20,
+  "ragas_judge": "Phi-4-mini-instruct Q4_K_M (bartowski GGUF @7ff82c2), local llama-server",
+  "ragas_seconds": 5995.4
+}
