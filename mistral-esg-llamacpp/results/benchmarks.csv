@@ -1,0 +1,5 @@
+variant,base_model,finetuned,quant,file_mb,backend,threads,n_gpu_layers,pp512_tps,tg128_tps,latency_p50_ms,latency_p95_ms,latency_n,ppl,ppl_err,exact_match,rouge_l,unparseable_rate,judge_mean,judge_n,n_test,peak_rss_mb
+base-F16,Qwen/Qwen2.5-0.5B-Instruct,False,F16,948.1016,CPU,4,0,297.3805,26.5902,2798.9,2993.6819,30,6.7796,0.1898,0.2424,0.0433,0.0,1.7667,60,165,2205.6328
+ft-F16,Qwen/Qwen2.5-0.5B-Instruct,True,F16,948.1015,CPU,4,0,303.5837,29.8905,2790.3597,3023.686,30,7.0997,0.1997,0.5939,0.6933,0.0,3.95,60,165,2254.4062
+ft-Q8_0,Qwen/Qwen2.5-0.5B-Instruct,True,Q8_0,506.4658,CPU,4,0,1397.7889,70.0419,1154.7041,1288.3171,30,7.1228,0.2006,0.5758,0.6785,0.0,3.9,60,165,1426.332
+ft-Q4_K_M,Qwen/Qwen2.5-0.5B-Instruct,True,Q4_K_M,379.3789,CPU,4,0,464.5732,50.5197,1726.7624,1910.9333,30,7.276,0.2055,0.5636,0.6665,0.0,3.65,60,165,965.5508

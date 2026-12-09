@@ -1,0 +1,12 @@
+# Tiny benchmark for CI: proves every stage runs; numbers are NOT reported anywhere.
+threads: 4
+results_dir: outputs/ci_results
+latency_prompts: 3
+latency_max_tokens: 16
+quality_max_tokens: 48
+quality_limit: 10
+ppl_ctx: 256
+variants:
+  - {name: base-F16,  gguf: models/gguf/base-F16.gguf, base_model: Qwen/Qwen2.5-0.5B-Instruct, finetuned: false, quant: F16}
+  - {name: ft-Q8_0,   gguf: models/gguf/ft-Q8_0.gguf,  base_model: Qwen/Qwen2.5-0.5B-Instruct, finetuned: true,  quant: Q8_0}
+  - {name: ft-Q4_K_M, gguf: models/gguf/ft-Q4_K_M.gguf, base_model: Qwen/Qwen2.5-0.5B-Instruct, finetuned: true, quant: Q4_K_M}

@@ -1,0 +1,15 @@
+# Benchmarks for the smoke pipeline (Qwen2.5-0.5B-Instruct). CPU only on the machine that ran it.
+threads: 4
+n_gpu_layers: 0          # set 99 on a CUDA build to offload everything
+latency_prompts: 30
+latency_max_tokens: 64
+quality_max_tokens: 96
+ppl_ctx: 512
+judge_gguf: models/judge/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf
+judge_name: Phi-4-mini-instruct Q4_K_M (bartowski GGUF @7ff82c2)
+judge_limit: 60
+variants:
+  - {name: base-F16,  gguf: models/gguf/base-F16.gguf, base_model: Qwen/Qwen2.5-0.5B-Instruct, finetuned: false, quant: F16}
+  - {name: ft-F16,    gguf: models/gguf/ft-F16.gguf,   base_model: Qwen/Qwen2.5-0.5B-Instruct, finetuned: true,  quant: F16}
+  - {name: ft-Q8_0,   gguf: models/gguf/ft-Q8_0.gguf,  base_model: Qwen/Qwen2.5-0.5B-Instruct, finetuned: true,  quant: Q8_0}
+  - {name: ft-Q4_K_M, gguf: models/gguf/ft-Q4_K_M.gguf, base_model: Qwen/Qwen2.5-0.5B-Instruct, finetuned: true, quant: Q4_K_M}
