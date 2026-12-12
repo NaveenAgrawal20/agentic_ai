@@ -3,7 +3,10 @@
 Start here on either laptop. This is a documentation entrypoint, not an executable application entrypoint.
 
 ## Current state
-The repository contains an academic-assistance notebook and a cryptocurrency MCP example. The FastAPI service, registration, persistent memory, and deployment pipeline are planned, not implemented. Cloud setup is paused; laptop setup and live integrations remain unverified.
+The repository contains an academic-assistance notebook, a cryptocurrency MCP example, and the `mistral-esg-llamacpp` fine-tune/serve subproject. The FastAPI service, registration, persistent memory, and deployment pipeline are planned, not implemented. Cloud setup is paused; laptop setup and live integrations remain unverified.
+
+## Subprojects
+- [`mistral-esg-llamacpp/`](mistral-esg-llamacpp/entrypoint.md): ESG fine-tune → GGUF quantization → benchmarks → llama-server → LangGraph RAG agent. Smoke pipeline (Qwen2.5-0.5B, CPU) runs end to end with measured results. The Mistral-7B GPU run is configured but not executed. It has its own uv environment, [entrypoint](mistral-esg-llamacpp/entrypoint.md) and [decisions](mistral-esg-llamacpp/decisions.md).
 
 ## Reading order
 1. [AGENTS.md](AGENTS.md): instructions for Codex and engineering habits.

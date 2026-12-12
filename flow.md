@@ -114,3 +114,27 @@ Future CI should use narrowly scoped permissions and pinned actions. Prefer shor
 
 ## Laptop handoff routine
 Finish one increment → run relevant checks → update learning log/ADRs/flows → review diff → commit and push the shared branch → on the second laptop fetch and resume from [entrypoint.md](entrypoint.md). Preserve local changes before synchronization; never copy credentials or virtual environments through Git.
+
+## ESG model pipeline (implemented for the smoke model)
+
+Implemented in [`mistral-esg-llamacpp/`](mistral-esg-llamacpp/README.md). Measured end to end with Qwen2.5-0.5B on CPU. The Mistral-7B GPU path is configured but has not been run.
+
+```mermaid
+flowchart LR
+    D[ESGenius pinned + sha256] --> S[Passage-grouped split]
+    S --> T[LoRA / QLoRA SFT<br/>MLflow]
+    T --> M[Merge into bf16 base]
+    M --> G[llama.cpp b13119<br/>F16 → Q8_0 / Q4_K_M]
+    G --> B[Benchmarks → results/]
+    G --> SV[llama-server container<br/>health-checked]
+    SV --> A[LangGraph RAG agent<br/>FastAPI /ask]
+```
+
+| Stage | Operational rule | Failure behavior |
+| --- | --- | --- |
+| Data | Pinned revision, checksum verified | Abort on checksum mismatch |
+| Fine-tune | 4-bit QLoRA needs CUDA | Refuses instead of silently falling back on CPU |
+| Convert | Pinned llama.cpp commit; GGUF metadata validated | Actionable error if llama.cpp isn't built |
+| Benchmark | Per-variant stage cache; fixed-token latency | Resume skips finished stages |
+| Serve | `/health` gates readiness; agent waits for `service_healthy` | 503 while loading |
+| Agent | Allowlisted logs; Langfuse opt-in | Upstream model failure returns a sanitized 502 |

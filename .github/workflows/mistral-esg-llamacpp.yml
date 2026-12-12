@@ -1,0 +1,67 @@
+name: mistral-esg-llamacpp
+
+on:
+  push:
+    paths: ["mistral-esg-llamacpp/**", ".github/workflows/mistral-esg-llamacpp.yml"]
+  pull_request:
+    paths: ["mistral-esg-llamacpp/**", ".github/workflows/mistral-esg-llamacpp.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mistral-esg-llamacpp
+
+env:
+  LLAMACPP_COMMIT: d2640767401fd480bd939b18209b460b57a648a4
+  HF_HOME: ${{ github.workspace }}/mistral-esg-llamacpp/models/hf
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: {enable-cache: true, cache-dependency-glob: mistral-esg-llamacpp/uv.lock}
+      - run: uv sync --frozen --extra cpu
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen ruff format --check .
+      - name: Offline unit tests (no llama.cpp, no model downloads)
+        run: uv run --frozen pytest -q -m "not llamacpp"
+
+  smoke-pipeline:
+    needs: lint-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: {enable-cache: true, cache-dependency-glob: mistral-esg-llamacpp/uv.lock}
+      - run: uv sync --frozen --extra cpu
+      - name: Cache llama.cpp build
+        uses: actions/cache@v4
+        with:
+          path: mistral-esg-llamacpp/third_party/llama.cpp
+          key: llamacpp-${{ runner.os }}-${{ env.LLAMACPP_COMMIT }}
+      - name: Cache Hugging Face downloads
+        uses: actions/cache@v4
+        with:
+          path: mistral-esg-llamacpp/models/hf
+          key: hf-qwen05b-7ae5576-${{ hashFiles('mistral-esg-llamacpp/src/esg_llm/data.py') }}
+      - run: scripts/build_llamacpp.sh
+      - name: llama.cpp integration test (real convert + quantize)
+        run: uv run --frozen pytest -q -m llamacpp
+      - name: End-to-end smoke (data -> train 3 steps -> merge -> GGUF -> bench)
+        run: scripts/smoke_pipeline.sh --ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-smoke-results
+          path: mistral-esg-llamacpp/outputs/ci_results/
+          retention-days: 7

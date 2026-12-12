@@ -10,6 +10,7 @@ Use stable sequential IDs. Statuses: Proposed, Accepted, Rejected, Deprecated, o
 | ADR-002 | Git-based handoffs and sanitized structured logging | Accepted | Guidance added; runtime logging pending |
 | ADR-003 | PostgreSQL for durable application state | Proposed | Not implemented |
 | ADR-004 | Managed OIDC authentication with OAuth authorization code and PKCE | Proposed | Not implemented |
+| ADR-005 | `mistral-esg-llamacpp` as a self-contained subproject with its own ADR log | Accepted | Smoke pipeline implemented and measured |
 
 ## ADR-001: Learning stack and provider boundary
 - **Date:** 2026-10-11
@@ -50,6 +51,17 @@ Use stable sequential IDs. Statuses: Proposed, Accepted, Rejected, Deprecated, o
 - **Consequences:** Adds identity-provider dependency and token lifecycle handling. Authentication is separate from authorization; tenant membership and tool permissions must be checked server-side. Never send access tokens or identity claims to the LLM by default.
 - **Validation before acceptance:** Invalid/expired/wrong-audience token rejection, key rotation, logout/session behavior, duplicate profile prevention, and cross-user authorization tests. Confirm the selected provider's token format and verification method.
 - **Revisit when:** Authenticated API and frontend milestones begin.
+
+## ADR-005: Self-contained ESG llama.cpp subproject
+- **Date:** 2026-12-09
+- **Status:** Accepted
+- **Context:** Fine-tuning, GGUF conversion and local serving need a dependency stack (transformers pinned to llama.cpp's converter, CPU/CUDA torch) that conflicts with the notebook's older pins, and they generate many component-level decisions.
+- **Decision:** Keep `mistral-esg-llamacpp/` self-contained with its own `pyproject.toml` + `uv.lock`, `entrypoint.md` and `decisions.md` (D-01…). The local `llama-server` is OpenAI-compatible, so it fits behind the ADR-001 provider boundary as one more backend (`LLM_BACKEND=llamacpp`); OpenRouter stays opt-in.
+- **Alternatives:** Sharing one environment across the repo would force the notebook and MCP example onto the converter's pins.
+- **Consequences:** There are three separate environments to recreate on each laptop. The subproject's decisions live in its own log; only cross-cutting choices come here.
+- **Validation:** Smoke pipeline measurements in `mistral-esg-llamacpp/results/`; offline tests and a CI workflow scoped by path.
+- **Revisit when:** The academic-assistance service wants to use the local model as a backend.
+- **References:** [mistral-esg-llamacpp/decisions.md](mistral-esg-llamacpp/decisions.md), ADR-001, ADR-002.
 
 ## ADR template
 

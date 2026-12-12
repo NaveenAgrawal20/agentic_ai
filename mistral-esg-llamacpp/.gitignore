@@ -1,0 +1,11 @@
+data/
+models/
+third_party/
+mlruns/
+mlflow.db
+outputs/
+.venv/
+__pycache__/
+*.gguf
+results/raw/
+.env

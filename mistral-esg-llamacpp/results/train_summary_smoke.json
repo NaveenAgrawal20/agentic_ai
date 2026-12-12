@@ -1,0 +1,77 @@
+{
+  "run_name": "qwen05b-esg-lora-smoke",
+  "mlflow_run_id": "164d0a76284e4b0fbb214178b7992166",
+  "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "base_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "train_examples": 869,
+  "eval_examples": 48,
+  "global_steps": 60,
+  "train_loss": 0.04561433866620064,
+  "eval_loss": 0.03439688682556152,
+  "train_seconds": 726.1,
+  "trainable_params": 8798208,
+  "total_params": 502830976,
+  "adapter_dir": "outputs/qwen05b-esg-lora-smoke/adapter",
+  "loss_history": [
+    {
+      "step": 5,
+      "loss": 0.1851
+    },
+    {
+      "step": 10,
+      "loss": 0.0267
+    },
+    {
+      "step": 15,
+      "loss": 0.0482
+    },
+    {
+      "step": 20,
+      "loss": 0.044
+    },
+    {
+      "step": 25,
+      "loss": 0.0392
+    },
+    {
+      "step": 30,
+      "loss": 0.0281
+    },
+    {
+      "step": 30,
+      "eval_loss": 0.039224062114953995
+    },
+    {
+      "step": 35,
+      "loss": 0.0293
+    },
+    {
+      "step": 40,
+      "loss": 0.0266
+    },
+    {
+      "step": 45,
+      "loss": 0.0339
+    },
+    {
+      "step": 50,
+      "loss": 0.0237
+    },
+    {
+      "step": 55,
+      "loss": 0.0377
+    },
+    {
+      "step": 60,
+      "loss": 0.0249
+    },
+    {
+      "step": 60,
+      "eval_loss": 0.03439688682556152
+    },
+    {
+      "step": 60,
+      "eval_loss": 0.03439688682556152
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+# docker compose up -d llama-server        -> OpenAI-compatible API on :8080
+# docker compose --profile agent up -d     -> + RAG agent API on :8000
+# GGUF=ft-Q4_K_M.gguf docker compose up -d -> serve a different quantization
+services:
+  llama-server:
+    build:
+      context: .
+      dockerfile: docker/llama-server.Dockerfile
+      # Docker Hub rate-limited? UBUNTU_IMAGE=public.ecr.aws/docker/library/ubuntu:24.04
+      args: {UBUNTU: "${UBUNTU_IMAGE:-ubuntu:24.04}"}
+    image: esg-llama-server:b13119
+    ports: ["8080:8080"]
+    volumes: ["./models/gguf:/models:ro"]
+    environment:
+      LLAMA_ARG_MODEL: /models/${GGUF:-ft-Q8_0.gguf}
+      LLAMA_ARG_THREADS: ${LLAMA_THREADS:-4}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      retries: 6
+    restart: unless-stopped
+
+  agent:
+    profiles: ["agent"]
+    build: {context: ., dockerfile: docker/agent.Dockerfile}
+    image: esg-rag-agent:0.1.0
+    ports: ["8000:8000"]
+    volumes: ["./data/processed:/app/data/processed:ro", "./data/index:/app/data/index"]
+    environment:
+      LLM_BACKEND: ${LLM_BACKEND:-llamacpp}
+      LLAMACPP_BASE_URL: http://llama-server:8080/v1
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-}
+    depends_on:
+      llama-server: {condition: service_healthy}

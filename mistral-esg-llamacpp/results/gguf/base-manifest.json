@@ -1,0 +1,17 @@
+{
+  "name": "base",
+  "source": "/home/user/agentic_ai/mistral-esg-llamacpp/models/hf/hub/models--Qwen--Qwen2.5-0.5B-Instruct/snapshots/7ae557604adf67be50417f59c2c2f167def9a775",
+  "llama_cpp_commit": "d2640767401fd480bd939b18209b460b57a648a4",
+  "files": {
+    "F16": {
+      "path": "models/gguf/base-F16.gguf",
+      "seconds": 6.80402997200008,
+      "bytes": 994156608,
+      "sha256": "e4db238bce076a6c3f5a74a459a4638f1b7dc9eb073f971c882ea7547025a764",
+      "version": 3,
+      "architecture": "qwen2",
+      "file_type": 1,
+      "tensors": 290
+    }
+  }
+}
