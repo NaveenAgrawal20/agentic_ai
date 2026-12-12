@@ -376,7 +376,7 @@ scripts/smoke_pipeline.sh --ci       # or without --ci for the full smoke run</c
   <tr><td><code>scripts/smoke_pipeline.sh</code></td><td>One command for the whole pipeline. <code>--ci</code> makes it tiny.</td></tr>
   <tr><td><code>../.github/workflows/mistral-esg-llamacpp.yml</code></td><td>GitHub Actions: job 1 runs lint and offline tests, job 2 builds llama.cpp (cached) and runs the smoke pipeline. It only triggers when this folder changes.</td></tr>
 </tbody></table>
-<div class="box result"><span class="label">What happened</span><p>Locally, all 55 tests passed, ruff was clean, and the <code>--ci</code> pipeline finished successfully in an isolated copy. On GitHub, the first run's lint-and-test job passed. The smoke job's result is reported in the chat and in <code>entrypoint.md</code> once it finishes.</p></div>
+<div class="box result"><span class="label">What happened</span><p>Locally, all 55 tests passed, ruff was clean, and the <code>--ci</code> pipeline finished successfully in an isolated copy. On GitHub, run 48952378389 went green: the lint-and-test job passed in 43 seconds and the smoke-pipeline job (build llama.cpp, train 3 steps, merge, GGUF, benchmark) passed in about 12 minutes.</p></div>
 
 <!-- ============================================================ -->
 <h2 id="docs"><span class="step-num">9</span>Write it up</h2>

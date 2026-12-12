@@ -17,7 +17,7 @@ I built the whole pipeline and ran it end to end on CPU with the smoke model
 | 4. Benchmarks | Done for the smoke model, CPU only | `results/benchmarks.csv`, `results/benchmarks.md`, `results/charts/` |
 | 5. Serve | Done: image built (206 MB), container healthy ~9 s after start, real completion returned | `docker compose up -d llama-server` |
 | 6. RAG agent | Done: graph, API, retrieval eval, end-to-end eval with RAGAS (local judge) | `results/rag_retrieval.csv`, `results/rag_e2e.json` |
-| 7. Quality | pytest suites, ruff, GitHub Actions workflow | `tests/`, `../.github/workflows/mistral-esg-llamacpp.yml` |
+| 7. Quality | pytest suites, ruff, GitHub Actions workflow (green on GitHub: run 48952378389, lint-test 43 s, smoke-pipeline 12 min) | `tests/`, `../.github/workflows/mistral-esg-llamacpp.yml` |
 | 8. README | Benchmark table, claims and RAG tables generated from `results/` | `esg_llm.bench.report --readme`, `esg_llm.rag.evaluate --readme` |
 
 What the numbers say, briefly. The full table is in the README.
@@ -41,9 +41,7 @@ What the numbers say, briefly. The full table is in the README.
 3. A live Langfuse trace. Span creation and a non-fatal export failure are tested; ingestion into a real Langfuse instance is unverified.
 4. Shuffled-option training to fix the letter position bias (D-14, proposed).
 5. Citation-bearing training targets (D-15, proposed).
-6. A green GitHub Actions run. The workflow is committed and its smoke path passed locally, but I
-   haven't pushed the branch yet, so it hasn't run on GitHub.
-7. Building the `agent` Docker image. I tried it: `uv sync` inside the build failed with `invalid peer
+6. Building the `agent` Docker image. I tried it: `uv sync` inside the build failed with `invalid peer
    certificate: UnknownIssuer`, because the sandbox I worked in intercepts HTTPS. Only the
    `llama-server` image has been built and run. Try the agent image on a normal network.
 
