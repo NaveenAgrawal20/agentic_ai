@@ -11,6 +11,9 @@ OpenAI-compatible `llama-server` that a small LangGraph RAG agent calls.
 > but has not been run** (it needs a CUDA GPU and a ~14.5 GB download). There are no Mistral numbers here
 > yet.
 
+New here? Open [`docs/walkthrough.html`](docs/walkthrough.html) for a plain-language, step-by-step
+walkthrough with the files used at each step.
+
 ## Architecture
 
 ```mermaid
@@ -298,6 +301,7 @@ src/esg_llm/      data, config, train, merge, convert, api
   rag/            retrieval (BM25 + dense + RRF), llm backends, LangGraph agent, evaluate
 docker/           llama-server and agent Dockerfiles; docker-compose.yml at this level
 results/          committed measurements (CSV/JSON/MD/PNG); raw predictions are gitignored
+docs/walkthrough.html  step-by-step explainer: what, why, how, files per step
 entrypoint.md     where I left off and how to resume
 decisions.md      why things are the way they are (ADRs)
 ```

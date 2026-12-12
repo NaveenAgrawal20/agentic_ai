@@ -79,6 +79,7 @@ new measurements; commit them only if you mean to replace the current ones.
 | Change retrieval | `esg_llm.rag.retrieval` and its eval in `esg_llm.rag.evaluate` |
 | Switch the LLM behind the agent | `LLM_BACKEND` in `esg_llm.rag.llm` |
 | Understand a past choice | `decisions.md` |
+| Follow the whole build step by step, in plain language | `docs/walkthrough.html` (open in a browser) |
 
 Repo-level guidance (`../AGENTS.md`, `../docs/learning-log.md`) still applies: no paid provider calls,
 no credentials in Git, and handoffs go in the learning log.

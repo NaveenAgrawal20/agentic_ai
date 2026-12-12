@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mistral-esg-llamacpp: step-by-step walkthrough</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #ffffff; --panel: #f6f7f9; --border: #e2e5ea; --text: #191919; --muted: #5f6368;
+    --accent: #257de0; --accent-soft: #e8f1fc; --warn: #8a5a00; --warn-soft: #fff4dc;
+    --ok: #0a7a1f; --ok-soft: #e6f4e9; --code: #f0f2f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #161718; --panel: #1f2123; --border: #33363a; --text: #ececec; --muted: #a3a7ad;
+      --accent: #5aa6f2; --accent-soft: #1b2a3b; --warn: #f2c260; --warn-soft: #2e2612;
+      --ok: #6fd387; --ok-soft: #15291b; --code: #26292c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); max-width: 1200px; margin: 0 auto; }
+  nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+        padding: 24px 16px; border-right: 1px solid var(--border); font-size: 14px; }
+  nav h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+  nav ol { padding-left: 20px; margin: 0; }
+  nav li { margin: 4px 0; }
+  nav a { color: var(--text); text-decoration: none; }
+  nav a:hover { color: var(--accent); }
+  main { padding: 32px 40px 80px; min-width: 0; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 23px; margin: 48px 0 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  h3 { font-size: 17px; margin: 24px 0 6px; }
+  p, li { max-width: 78ch; }
+  .lead { color: var(--muted); font-size: 17px; margin-top: 0; }
+  .step-num { display: inline-block; min-width: 34px; padding: 2px 8px; margin-right: 8px; border-radius: 6px;
+              background: var(--accent); color: #fff; font-size: 15px; text-align: center; vertical-align: 2px; }
+  code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code);
+         padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
+  pre code { padding: 0; background: none; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14.5px; }
+  th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--panel); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .box { border-radius: 8px; padding: 12px 16px; margin: 14px 0; border: 1px solid var(--border); background: var(--panel); }
+  .box > :first-child { margin-top: 0; } .box > :last-child { margin-bottom: 0; }
+  .why { border-left: 4px solid var(--accent); background: var(--accent-soft); }
+  .gotcha { border-left: 4px solid var(--warn); background: var(--warn-soft); }
+  .result { border-left: 4px solid var(--ok); background: var(--ok-soft); }
+  .label { font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; display: block; margin-bottom: 4px; }
+  .why .label { color: var(--accent); } .gotcha .label { color: var(--warn); } .result .label { color: var(--ok); }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0; }
+  .flow span.node { border: 1px solid var(--border); background: var(--panel); border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+  .flow span.arrow { color: var(--muted); }
+  .files td:first-child { white-space: nowrap; }
+  .muted { color: var(--muted); }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); } main { padding: 24px 18px; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Contents">
+  <h2>Contents</h2>
+  <ol start="0">
+    <li><a href="#overview">The big picture</a></li>
+    <li><a href="#setup">Set up the tools</a></li>
+    <li><a href="#data">Build the dataset</a></li>
+    <li><a href="#train">Fine-tune with LoRA</a></li>
+    <li><a href="#convert">Merge, convert, quantize</a></li>
+    <li><a href="#bench">Benchmark everything</a></li>
+    <li><a href="#serve">Serve with Docker</a></li>
+    <li><a href="#rag">RAG agent</a></li>
+    <li><a href="#quality">Tests and CI</a></li>
+    <li><a href="#docs">Write it up</a></li>
+    <li><a href="#next">What is left</a></li>
+  </ol>
+  <h2 style="margin-top:20px">Reference</h2>
+  <ol style="list-style:none;padding-left:0">
+    <li><a href="#filemap">Full file map</a></li>
+    <li><a href="#glossary">Glossary</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>mistral-esg-llamacpp: how it was built, step by step</h1>
+<p class="lead">This page follows the work in the order it happened. Each step covers what was done, why, how to run it, which files it uses or creates, and what actually happened, including the problems. Every number here comes from a file in <code>results/</code>.</p>
+
+<div class="box gotcha">
+  <span class="label">Read this first</span>
+  <p>All measured results so far come from the <strong>smoke run</strong>: a small model (Qwen2.5-0.5B-Instruct) trained and tested on an ordinary 4-core CPU with no GPU. The real target, <strong>Mistral-7B on a GPU, is set up but has not been run yet</strong>. The 0.5B numbers show the pipeline works; they say nothing about how good Mistral-7B will be.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="overview"><span class="step-num">0</span>The big picture</h2>
+<p>The goal: teach a language model to answer ESG (environmental, social, governance) questions, shrink it so it runs fast on ordinary hardware, measure what the shrinking costs, and put it behind an API that a small question-answering agent can use.</p>
+<div class="flow" role="img" aria-label="Pipeline: dataset, fine-tune, merge, convert to GGUF, quantize, benchmark, serve, RAG agent">
+  <span class="node">ESG dataset</span><span class="arrow">→</span>
+  <span class="node">Fine-tune (LoRA)</span><span class="arrow">→</span>
+  <span class="node">Merge adapter</span><span class="arrow">→</span>
+  <span class="node">Convert to GGUF (F16)</span><span class="arrow">→</span>
+  <span class="node">Quantize (Q8_0, Q4_K_M)</span><span class="arrow">→</span>
+  <span class="node">Benchmark</span><span class="arrow">→</span>
+  <span class="node">llama-server in Docker</span><span class="arrow">→</span>
+  <span class="node">LangGraph RAG agent</span>
+</div>
+<p>The whole project lives in <code>mistral-esg-llamacpp/</code>. Python code is in <code>src/esg_llm/</code>, settings in <code>configs/</code>, shell scripts in <code>scripts/</code>, and measured outputs in <code>results/</code>. Large files (models, data, the training database) are created on your machine and kept out of Git.</p>
+<div class="box why">
+  <span class="label">Why it's built this way</span>
+  <p>Each stage is a separate command that reads the previous stage's output from disk. You can rerun one stage without redoing everything, and when something breaks, it's clear which stage broke.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="setup"><span class="step-num">1</span>Set up the tools</h2>
+<h3>What</h3>
+<p>Create one locked Python environment, and build llama.cpp (the C++ engine that runs the model) from one fixed version.</p>
+<h3>Why</h3>
+<ul>
+  <li><strong>One environment, pinned versions.</strong> llama.cpp's model converter needs exact versions of some libraries (<code>transformers 4.57.6</code>, <code>torch 2.11</code>, <code>numpy 2.2.6</code>). Training also uses <code>transformers</code>. Pinning training to the same versions lets one environment handle every step, with no hand-off between two setups.</li>
+  <li><strong>CPU and GPU flavours.</strong> The <code>cpu</code> extra installs the small CPU-only PyTorch. The <code>gpu</code> extra installs CUDA PyTorch plus <code>bitsandbytes</code>, the library that does 4-bit training. The lock file stops the two from mixing.</li>
+  <li><strong>Pinned llama.cpp.</strong> llama.cpp changes almost daily. Fixing it to release <code>b13119</code> (commit <code>d2640767…</code>) means the conversion and the speed numbers can be reproduced later.</li>
+</ul>
+<h3>How</h3>
+<pre><code>uv sync --frozen --extra cpu        # or --extra gpu on a CUDA machine
+scripts/build_llamacpp.sh           # add --cuda on a GPU machine</code></pre>
+<table class="files"><thead><tr><th>File</th><th>Role</th></tr></thead><tbody>
+  <tr><td><code>pyproject.toml</code></td><td>Lists dependencies with their pins, the cpu/gpu extras, and the lint/test settings.</td></tr>
+  <tr><td><code>uv.lock</code></td><td>Exact versions of every package, so all machines install the same thing.</td></tr>
+  <tr><td><code>.python-version</code></td><td>Python 3.13.</td></tr>
+  <tr><td><code>scripts/build_llamacpp.sh</code></td><td>Downloads llama.cpp at the pinned commit, checks the commit matches, and builds only the 5 tools we use.</td></tr>
+  <tr><td><code>.gitignore</code></td><td>Keeps <code>models/</code>, <code>data/</code>, <code>third_party/</code>, <code>mlflow.db</code> and other generated files out of Git.</td></tr>
+</tbody></table>
+<div class="box result"><span class="label">What happened</span><p>llama.cpp built in 3 min 18 s on 4 cores. The environment resolved first try: peft 0.18.1, trl 0.26.2, CPU torch 2.11.</p></div>
+<div class="box gotcha"><span class="label">Problem hit</span><p>Running <code>uv add</code> once without <code>--extra cpu</code> quietly swapped in the large CUDA build of PyTorch. Running <code>uv sync --extra cpu</code> again fixed it. Lesson: always sync with an extra.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="data"><span class="step-num">2</span>Build the dataset</h2>
+<h3>What</h3>
+<p>Download ESGenius, an open (Apache-2.0) set of 1,136 multiple-choice ESG questions. The questions are written from real frameworks and reports: IPCC, GRI, CDP, IFRS/ISSB, TCFD and SASB. Clean the questions and split them into train, validation and test sets.</p>
+<h3>Why ESGenius</h3>
+<ul>
+  <li>Every question has a <strong>correct answer letter</strong>, so "was the model right?" has a clean yes/no answer (exact match).</li>
+  <li>Every question names the <strong>source passage</strong> it came from. Those passages became the document collection for the RAG agent in step 7. They also let us check whether retrieval found the right passage.</li>
+  <li>The other candidates I looked at had no licence tag, synthetic answers, or were too small.</li>
+</ul>
+<h3>Why split by passage instead of at random</h3>
+<p>53 passages are the source for more than one question. With a random split, the model could train on one question about a passage and be tested on another question about the same passage, which inflates the score. So the split is done by hashing each passage's name: every question from one passage lands in the same split.</p>
+<h3>How</h3>
+<pre><code>uv run --frozen --extra cpu python -m esg_llm.data</code></pre>
+<p>The script downloads one fixed version of the file and checks its SHA-256 fingerprint. It then removes malformed rows and 1 duplicate question, and writes each example as a chat (system instruction → question with options A–D and Z = "Not sure" → answer such as <code>B. option text</code>).</p>
+<table class="files"><thead><tr><th>File</th><th>Role</th></tr></thead><tbody>
+  <tr><td><code>src/esg_llm/data.py</code></td><td>Download, checksum, clean, split, format.</td></tr>
+  <tr><td><code>data/processed/{train,val,test}.jsonl</code></td><td>The three splits (generated, not in Git).</td></tr>
+  <tr><td><code>data/processed/corpus.jsonl</code></td><td>The 1,079 unique source passages, used by the RAG agent.</td></tr>
+  <tr><td><code>data/processed/val_perplexity.txt</code></td><td>Plain text of the val questions, used to measure perplexity in step 5.</td></tr>
+  <tr><td><code>results/data_manifest.json</code></td><td>Counts, answer balance, overlap check and dataset version (committed).</td></tr>
+  <tr><td><code>tests/test_data.py</code></td><td>Tests cleaning, duplicate removal, split stability, no overlap, and output format.</td></tr>
+</tbody></table>
+<div class="box result"><span class="label">What happened</span><p>869 train, 101 val and <strong>165 test</strong> questions (the target was 100+), with zero passage overlap between splits. The answers are balanced: each letter A–D is correct 284 times in the full set.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="train"><span class="step-num">3</span>Fine-tune with LoRA</h2>
+<h3>What</h3>
+<p>Teach the model the task by training small add-on weights (a LoRA adapter) instead of changing the whole model.</p>
+<h3>Why LoRA and QLoRA</h3>
+<ul>
+  <li><strong>LoRA</strong> trains about 1–2% extra weights. Here that was 8.8 M of 503 M parameters. Training is cheaper, and the result is a small adapter file.</li>
+  <li><strong>QLoRA</strong> also loads the frozen base model in 4-bit, which is how a 7B model fits on one 24 GB GPU. The 4-bit library only works with NVIDIA CUDA, so:
+    <ul>
+      <li>the real run (<code>configs/mistral7b.yaml</code>) uses QLoRA on Mistral-7B and a GPU;</li>
+      <li>the <code>--smoke</code> run (<code>configs/smoke.yaml</code>) uses plain LoRA on the 0.5B Qwen model and a CPU, so every stage can be tested in minutes.</li>
+    </ul>
+  </li>
+  <li><strong>Loss on the answer only.</strong> The model is graded only on the answer tokens, not on re-typing the question. That teaches it to answer.</li>
+  <li><strong>Settings live in YAML</strong> and are checked on load: a typo such as <code>lerning_rate</code> stops the run instead of being silently ignored.</li>
+  <li><strong>MLflow</strong> records every run's settings and losses in a local database (<code>mlflow.db</code>).</li>
+</ul>
+<h3>How</h3>
+<pre><code>uv run --frozen --extra cpu python -m esg_llm.train --smoke                         # CPU, minutes
+uv run --frozen --extra gpu python -m esg_llm.train --config configs/mistral7b.yaml # GPU (not yet run)</code></pre>
+<table class="files"><thead><tr><th>File</th><th>Role</th></tr></thead><tbody>
+  <tr><td><code>configs/smoke.yaml</code></td><td>Qwen2.5-0.5B, no 4-bit, bf16, 60 steps × 8 examples.</td></tr>
+  <tr><td><code>configs/mistral7b.yaml</code></td><td>Mistral-7B-Instruct-v0.3, 4-bit NF4, r=16, 2 epochs. The system prompt is merged into the user turn because Mistral's chat format has no system role.</td></tr>
+  <tr><td><code>src/esg_llm/config.py</code></td><td>Typed, strict reading of the YAML.</td></tr>
+  <tr><td><code>src/esg_llm/train.py</code></td><td>Builds the model and trainer (TRL <code>SFTTrainer</code> + PEFT), logs to MLflow, saves the adapter.</td></tr>
+  <tr><td><code>outputs/&lt;run&gt;/adapter</code></td><td>The trained LoRA adapter (not in Git).</td></tr>
+  <tr><td><code>results/train_summary_smoke.json</code></td><td>Steps, losses, training time, parameter counts (committed).</td></tr>
+  <tr><td><code>tests/test_train_config.py</code></td><td>Checks that both configs are valid, unknown keys are rejected, and the answer is kept out of the prompt.</td></tr>
+</tbody></table>
+<div class="box result"><span class="label">What happened</span><p>The smoke run took 60 steps in 726 s. Validation loss on 48 examples fell from 0.0657 (after 3 steps) to 0.0344.</p></div>
+<div class="box gotcha"><span class="label">Problems hit</span>
+  <ul>
+    <li>MLflow 3 refuses to save runs as plain folders, so I switched to a SQLite database (<code>sqlite:///mlflow.db</code>).</li>
+    <li>Transformers only allows bf16 on a CPU if you set <code>use_cpu=True</code> explicitly, so I added it.</li>
+    <li><strong>The loss is misleading here.</strong> The answer is "letter + option text", and the option text is copied from the question, so only the letter is hard to get right. The loss looked excellent from the first steps. The real measure is test exact match (step 5).</li>
+  </ul>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="convert"><span class="step-num">4</span>Merge, convert to GGUF, quantize</h2>
+<h3>What</h3>
+<ol>
+  <li><strong>Merge:</strong> fold the adapter into the base model so it becomes one normal model again.</li>
+  <li><strong>Convert:</strong> turn that model into llama.cpp's file format, <strong>GGUF</strong>, at full 16-bit precision (F16).</li>
+  <li><strong>Quantize:</strong> make smaller copies. <strong>Q8_0</strong> stores weights in 8 bits and <strong>Q4_K_M</strong> in about 4–5 bits.</li>
+  <li>Convert the <strong>untrained base model</strong> to F16 as well, so we can compare before and after training.</li>
+</ol>
+<h3>Why</h3>
+<ul>
+  <li>The merge uses the base model in normal 16-bit, even after QLoRA training. Merging into the 4-bit version would bake its rounding errors into the export, and llama.cpp quantizes again anyway.</li>
+  <li>Quantizing trades a little accuracy for much smaller and usually faster files. Step 5 measures exactly how much accuracy is lost.</li>
+  <li>Every output file gets a manifest with its size, SHA-256 fingerprint and the llama.cpp commit, so you can prove which file produced which number.</li>
+</ul>
+<h3>How</h3>
+<pre><code>uv run --frozen --extra cpu python -m esg_llm.merge --smoke
+uv run --frozen --extra cpu python -m esg_llm.convert --hf-dir outputs/qwen05b-esg-lora-smoke/merged --name ft
+uv run --frozen --extra cpu python -m esg_llm.convert --hf-repo Qwen/Qwen2.5-0.5B-Instruct \
+    --revision 7ae557604adf67be50417f59c2c2f167def9a775 --name base --quants</code></pre>
+<table class="files"><thead><tr><th>File</th><th>Role</th></tr></thead><tbody>
+  <tr><td><code>src/esg_llm/merge.py</code></td><td>Folds the adapter into the bf16 base model.</td></tr>
+  <tr><td><code>src/esg_llm/convert.py</code></td><td>Runs <code>convert_hf_to_gguf.py</code> and <code>llama-quantize</code>, checks each GGUF file is valid, writes manifests.</td></tr>
+  <tr><td><code>models/gguf/*.gguf</code></td><td><code>ft-F16</code>, <code>ft-Q8_0</code>, <code>ft-Q4_K_M</code>, <code>base-F16</code> (not in Git).</td></tr>
+  <tr><td><code>results/gguf/*-manifest.json</code></td><td>Sizes, fingerprints, llama.cpp commit (committed).</td></tr>
+  <tr><td><code>tests/test_convert.py</code></td><td>Unit tests, plus one real test that builds a tiny random model and converts and quantizes it with the real llama.cpp.</td></tr>
+</tbody></table>
+<div class="box result"><span class="label">What happened</span><p>File sizes: F16 948 MiB, Q8_0 506 MiB, Q4_K_M 379 MiB. Asked three test questions, the base model answered "B." each time. The fine-tuned model answered in the trained format (<code>A. Effectively managing packaging…</code>).</p></div>
+
+<!-- ============================================================ -->
+<h2 id="bench"><span class="step-num">5</span>Benchmark every version</h2>
+<h3>What gets measured, and why each one</h3>
+<table><thead><tr><th>Measure</th><th>Tool</th><th>Why</th></tr></thead><tbody>
+  <tr><td>Prompt and generation speed (tokens/s)</td><td><code>llama-bench</code>, 3 repeats</td><td>Raw speed of the engine, without network overhead.</td></tr>
+  <tr><td>Latency p50 / p95</td><td>30 requests through <code>llama-server</code></td><td>What a user waits for. Every request is forced to exactly 64 output tokens, so a model that writes longer answers doesn't look slower than it is.</td></tr>
+  <tr><td>Perplexity</td><td><code>llama-perplexity</code> on the val text</td><td>How much quantization blurs the model. Lower is better.</td></tr>
+  <tr><td>Exact match</td><td>All 165 test questions</td><td>The main quality measure: was the answer letter right?</td></tr>
+  <tr><td>ROUGE-L</td><td>Word overlap with the reference</td><td>Requested, but here it mostly measures answer format.</td></tr>
+  <tr><td>LLM-as-judge</td><td>Phi-4-mini scores 60 answers per version, from 1 to 5</td><td>A second opinion. The judge is from a different model family than Qwen, so it doesn't favour its own family's style. It runs locally, so no paid API calls.</td></tr>
+  <tr><td>File size, peak RAM</td><td>File stat, server memory sampled every 50 ms</td><td>Whether it fits on your hardware.</td></tr>
+</tbody></table>
+<h3>How</h3>
+<pre><code>uv run --frozen --extra cpu python -m esg_llm.bench.run --config configs/bench_smoke.yaml
+uv run --frozen --extra cpu python -m esg_llm.bench.report --readme README.md</code></pre>
+<p>The run saves each finished stage to <code>results/raw/</code>, so an interrupted run picks up where it stopped. The report script then writes the table, the charts and the "resume claims" <strong>straight from the CSV</strong> into the README. No number is typed by hand. The claims also run a significance test (McNemar) to show whether an accuracy difference could just be luck.</p>
+<table class="files"><thead><tr><th>File</th><th>Role</th></tr></thead><tbody>
+  <tr><td><code>configs/bench_smoke.yaml</code></td><td>Which 4 GGUF files to test, with threads, token counts and judge settings.</td></tr>
+  <tr><td><code>configs/bench_mistral7b.yaml</code></td><td>The same for the future GPU run (all layers on the GPU).</td></tr>
+  <tr><td><code>configs/bench_ci.yaml</code></td><td>A tiny version used by CI (its numbers are never reported).</td></tr>
+  <tr><td><code>src/esg_llm/bench/llamacpp.py</code></td><td>Starts and stops the llama.cpp tools, reads their output, tracks peak memory.</td></tr>
+  <tr><td><code>src/esg_llm/bench/quality.py</code></td><td>Letter extraction, ROUGE-L, judge prompt and parsing, percentiles.</td></tr>
+  <tr><td><code>src/esg_llm/bench/run.py</code></td><td>Runs every measure for every version and writes the CSV.</td></tr>
+  <tr><td><code>src/esg_llm/bench/report.py</code></td><td>Markdown table, charts, claims with statistics, README update.</td></tr>
+  <tr><td><code>results/benchmarks.csv</code> · <code>benchmarks.md</code> · <code>claims.md</code> · <code>bench_meta.json</code> · <code>charts/*.png</code></td><td>The measured outputs (committed).</td></tr>
+  <tr><td><code>tests/test_bench.py</code>, <code>tests/test_report.py</code></td><td>Parsers and statistics checked against known values.</td></tr>
+</tbody></table>
+<h3>The results (smoke model, 4-core CPU)</h3>
+<table><thead><tr><th>Version</th><th class="num">Size MiB</th><th class="num">Gen tok/s</th><th class="num">p50 ms</th><th class="num">Val PPL</th><th class="num">Test exact match</th><th class="num">Judge</th><th class="num">Peak RAM MiB</th></tr></thead><tbody>
+  <tr><td>base-F16</td><td class="num">948</td><td class="num">26.6</td><td class="num">2,799</td><td class="num">6.780</td><td class="num">24.2%</td><td class="num">1.77</td><td class="num">2,206</td></tr>
+  <tr><td>ft-F16</td><td class="num">948</td><td class="num">29.9</td><td class="num">2,790</td><td class="num">7.100</td><td class="num">59.4%</td><td class="num">3.95</td><td class="num">2,254</td></tr>
+  <tr><td>ft-Q8_0</td><td class="num">506</td><td class="num">70.0</td><td class="num">1,155</td><td class="num">7.123</td><td class="num">57.6%</td><td class="num">3.90</td><td class="num">1,426</td></tr>
+  <tr><td>ft-Q4_K_M</td><td class="num">379</td><td class="num">50.5</td><td class="num">1,727</td><td class="num">7.276</td><td class="num">56.4%</td><td class="num">3.65</td><td class="num">966</td></tr>
+</tbody></table>
+<p class="muted">Copied from <code>results/benchmarks.csv</code>. The README gets the full table automatically.</p>
+<div class="box result"><span class="label">What it means in plain words</span>
+  <ul>
+    <li><strong>Training worked:</strong> 24.2% correct → 59.4% correct. Guessing would score about 25%. The paired test says this difference is not luck (p = 4×10⁻¹¹).</li>
+    <li><strong>Q8_0 is the version to serve on this CPU:</strong> 58.6% lower p50 latency than F16 and half the file size. Its 1.8-point accuracy drop is <em>not</em> statistically significant (p = 0.25).</li>
+    <li><strong>Q4_K_M is the smallest but slower than Q8_0 here.</strong> This CPU has fast 8-bit maths, and unpacking 4-bit weights costs time. On a GPU or a laptop the order could flip.</li>
+  </ul>
+</div>
+<div class="box gotcha"><span class="label">Surprises, reported as they are</span>
+  <ul>
+    <li><strong>Perplexity went up after training (6.780 → 7.100) while accuracy more than doubled.</strong> The perplexity text is raw question prose, and training taught the model to answer, not to predict question wording. So perplexity is only used to compare quantized versions of the same model.</li>
+    <li>The base model answered "B" for 133 of 165 questions. The trained model picks "A" too often: 83 times, when A is correct only 45 times. The fix is to shuffle option order during training (proposed as decision D-14).</li>
+    <li>ROUGE-L is near zero for the base model because it replies with a bare letter. That's a format effect, not a correctness effect.</li>
+  </ul>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="serve"><span class="step-num">6</span>Serve the model with Docker</h2>
+<h3>What</h3>
+<p>Package <code>llama-server</code>, which speaks the same <code>/v1/chat/completions</code> API as OpenAI, in a Docker image. Run it with docker-compose and a health check.</p>
+<h3>Why these choices</h3>
+<ul>
+  <li><strong>Built from the same pinned llama.cpp commit</strong>, so the server behaves like the benchmarked binaries.</li>
+  <li><strong>The model file is mounted, not copied into the image.</strong> To switch versions, change one variable (<code>GGUF=ft-Q4_K_M.gguf</code>); no rebuild needed. The default is <code>ft-Q8_0.gguf</code>, based on step 5.</li>
+  <li><strong>Portable binary:</strong> it picks AVX2, AVX-512 or AMX at runtime, so one image runs on many CPUs.</li>
+  <li><strong>Health check on <code>/health</code>:</strong> it returns 503 while the model loads and 200 when ready. The agent container waits for "healthy" before it starts.</li>
+  <li>The server runs as a non-root user.</li>
+</ul>
+<h3>How</h3>
+<pre><code>docker compose up -d --build llama-server
+curl -s localhost:8080/v1/chat/completions -H 'content-type: application/json' \
+  -d '{"model":"esg","messages":[{"role":"user","content":"What does Scope 3 cover?"}],"max_tokens":64}'</code></pre>
+<table class="files"><thead><tr><th>File</th><th>Role</th></tr></thead><tbody>
+  <tr><td><code>docker/llama-server.Dockerfile</code></td><td>Stage 1 gets the source (clone, or a local copy via <code>--build-context</code>), stage 2 compiles, stage 3 is a small runtime image.</td></tr>
+  <tr><td><code>docker/agent.Dockerfile</code></td><td>Image for the FastAPI RAG agent (step 7).</td></tr>
+  <tr><td><code>docker-compose.yml</code></td><td>The <code>llama-server</code> service with a health check, plus the optional <code>agent</code> service (<code>--profile agent</code>).</td></tr>
+  <tr><td><code>.dockerignore</code></td><td>Keeps models, data and the virtual environment out of the build context.</td></tr>
+</tbody></table>
+<div class="box result"><span class="label">What happened</span><p>The image is 206 MB. The container was healthy about 9 s after start and answered a test question correctly (<code>A. TCFD</code>).</p></div>
+<div class="box gotcha"><span class="label">Problems hit</span>
+  <ul>
+    <li>Docker Hub refused downloads (rate limit, HTTP 429). The base image is now a build argument, so a mirror such as <code>public.ecr.aws/docker/library/ubuntu:24.04</code> can be used.</li>
+    <li>Inside the build, <code>git</code> could not reach GitHub because my sandbox inspects HTTPS traffic with its own certificate. Rather than put a sandbox-only certificate into the Dockerfile, I made the source stage swappable with an already-verified local copy (<code>--build-context llamacpp_src=third_party/llama.cpp</code>). On a normal network the default clone works.</li>
+    <li>The <strong>agent</strong> image failed to build for the same certificate reason (<code>UnknownIssuer</code> while installing packages). It still needs testing on a normal network.</li>
+  </ul>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="rag"><span class="step-num">7</span>The RAG agent</h2>
+<h3>What</h3>
+<p>RAG means "look up relevant documents first, then answer using them". The agent is a small LangGraph workflow:</p>
+<div class="flow" role="img" aria-label="Agent graph: retrieve, then if evidence generate and validate, otherwise answer insufficient evidence">
+  <span class="node">retrieve</span><span class="arrow">→ evidence found? →</span>
+  <span class="node">generate (calls llama-server)</span><span class="arrow">→</span>
+  <span class="node">validate citations</span>
+  <span class="arrow">· otherwise →</span><span class="node">"not enough evidence" (no LLM call)</span>
+</div>
+<h3>Why each piece</h3>
+<ul>
+  <li><strong>Hybrid search:</strong> BM25 matches exact words (good for codes such as "GRI 305"), and embeddings match meaning. The two rankings are combined with <strong>reciprocal rank fusion (RRF)</strong>: a document ranked high in either list ends up high.</li>
+  <li><strong>Passages are treated as untrusted:</strong> they are wrapped in tags, and the prompt says never to follow instructions found inside them. This defends against prompt injection.</li>
+  <li><strong>Backend switch:</strong> <code>LLM_BACKEND=llamacpp</code> (local, the default), <code>openrouter</code> (paid, opt-in only) or <code>fake</code> (for tests). The agent code doesn't change.</li>
+  <li><strong>FastAPI <code>/ask</code></strong> logs only safe fields (run ID, outcome, time, route). It never logs questions or answers, and model errors come back as a generic 502 so internal details don't leak.</li>
+  <li><strong>Langfuse tracing</strong> is off unless you set its keys, because traces contain prompts and documents.</li>
+  <li><strong>RAGAS</strong> scores how well answers stick to the retrieved text. It uses the same local Phi-4-mini judge, so there are no paid calls.</li>
+</ul>
+<h3>How</h3>
+<pre><code>uv run --frozen --extra cpu python -m esg_llm.rag.evaluate retrieval
+LLAMACPP_BASE_URL=http://localhost:8080/v1 RAGAS_JUDGE_URL=http://localhost:8081/v1 \
+  uv run --frozen --extra cpu python -m esg_llm.rag.evaluate e2e --limit 165 --ragas --ragas-limit 20 --readme README.md
+uv run --frozen --extra cpu uvicorn esg_llm.api:app --port 8000</code></pre>
+<table class="files"><thead><tr><th>File</th><th>Role</th></tr></thead><tbody>
+  <tr><td><code>src/esg_llm/rag/retrieval.py</code></td><td>Chunking (about 800 characters), BM25, MiniLM embeddings, RRF, cached index.</td></tr>
+  <tr><td><code>src/esg_llm/rag/llm.py</code></td><td>The <code>LLM_BACKEND</code> switch with timeouts, retries and token limits.</td></tr>
+  <tr><td><code>src/esg_llm/rag/agent.py</code></td><td>LangGraph graph, the fenced prompt, citation check, optional Langfuse.</td></tr>
+  <tr><td><code>src/esg_llm/api.py</code></td><td>FastAPI <code>/health</code> and <code>/ask</code>, allowlisted logging.</td></tr>
+  <tr><td><code>src/esg_llm/rag/evaluate.py</code></td><td>Retrieval scores, end-to-end exact match, RAGAS, README section.</td></tr>
+  <tr><td><code>results/rag_retrieval.csv</code>, <code>results/rag_e2e.json</code></td><td>Measured outputs (committed).</td></tr>
+  <tr><td><code>tests/test_rag_api.py</code></td><td>RRF maths, search, backend switch, routing, prompt fencing, API contract, error sanitising, Langfuse behaviour.</td></tr>
+</tbody></table>
+<div class="box result"><span class="label">What happened</span>
+  <ul>
+    <li><strong>Retrieval</strong> (finding the right passage, MRR@10): BM25 0.574, embeddings 0.619, hybrid 0.628. Hybrid basically ties embeddings alone, so I don't claim it is better.</li>
+    <li><strong>With RAG</strong> the Q8_0 model got 64.2% right, against 57.6% without retrieval on the same 165 questions (p = 0.035). The RAG prompt is different too, so part of the gain may come from the prompt.</li>
+    <li>The right passage was among the 3 retrieved in 89.1% of questions.</li>
+    <li>RAGAS on 20 samples: faithfulness 0.583 (18 scored), context recall 0.800, context precision 0.742.</li>
+  </ul>
+</div>
+<div class="box gotcha"><span class="label">Problems hit</span>
+  <ul>
+    <li><strong>The model never cited a source (0%).</strong> It was trained to reply with just "letter. text", and that habit beats the prompt. The fix is to train on answers that include citations (proposed as decision D-15).</li>
+    <li>RAGAS with a small CPU judge is slow, about 100 minutes for 20 samples, and the judge sometimes produced output RAGAS couldn't parse. Those rows are dropped and counted, never guessed.</li>
+    <li>With no Langfuse server available, I tested that traces are created and that a failed upload never breaks an answer. Delivery to a real Langfuse instance is still unverified.</li>
+  </ul>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="quality"><span class="step-num">8</span>Tests and continuous integration</h2>
+<h3>What and why</h3>
+<p>Automatic checks catch mistakes before they spread. There are three layers:</p>
+<ol>
+  <li><strong>Lint and format</strong> (<code>ruff</code>): style and common bugs.</li>
+  <li><strong>Offline tests</strong> (<code>pytest</code>, 55 tests): fast, no downloads, no paid calls. They use a fake model and a simple hashing embedder.</li>
+  <li><strong>Smoke pipeline</strong> (<code>scripts/smoke_pipeline.sh --ci</code>): the real pipeline end to end, kept tiny with 3 training steps and 10 test questions, to prove every stage still connects.</li>
+</ol>
+<h3>How</h3>
+<pre><code>uv run --frozen --extra cpu pytest -q
+uv run --frozen --extra cpu ruff check . &amp;&amp; uv run --frozen --extra cpu ruff format --check .
+scripts/smoke_pipeline.sh --ci       # or without --ci for the full smoke run</code></pre>
+<table class="files"><thead><tr><th>File</th><th>Role</th></tr></thead><tbody>
+  <tr><td><code>tests/*.py</code></td><td>The 6 test files described in the steps above.</td></tr>
+  <tr><td><code>scripts/smoke_pipeline.sh</code></td><td>One command for the whole pipeline. <code>--ci</code> makes it tiny.</td></tr>
+  <tr><td><code>../.github/workflows/mistral-esg-llamacpp.yml</code></td><td>GitHub Actions: job 1 runs lint and offline tests, job 2 builds llama.cpp (cached) and runs the smoke pipeline. It only triggers when this folder changes.</td></tr>
+</tbody></table>
+<div class="box result"><span class="label">What happened</span><p>Locally, all 55 tests passed, ruff was clean, and the <code>--ci</code> pipeline finished successfully in an isolated copy. On GitHub, the first run's lint-and-test job passed. The smoke job's result is reported in the chat and in <code>entrypoint.md</code> once it finishes.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="docs"><span class="step-num">9</span>Write it up</h2>
+<table class="files"><thead><tr><th>File</th><th>What it's for</th></tr></thead><tbody>
+  <tr><td><code>README.md</code></td><td>Architecture diagram, how to reproduce each step, the measured table, charts, resume claims and RAG results. The numbers sit between <code>&lt;!-- … --&gt;</code> markers and are regenerated by scripts.</td></tr>
+  <tr><td><code>entrypoint.md</code></td><td>"Where I left off": the state of each stage, what is not done, how to resume on another laptop.</td></tr>
+  <tr><td><code>decisions.md</code></td><td>15 decision records (D-01 to D-15): what was chosen, the alternatives, the evidence, and when to revisit.</td></tr>
+  <tr><td><code>docs/walkthrough.html</code></td><td>This page.</td></tr>
+  <tr><td>Repo root: <code>entrypoint.md</code>, <code>decisions.md</code> (ADR-005), <code>flow.md</code>, <code>docs/learning-log.md</code></td><td>Links to this subproject, its pipeline diagram, and a handoff entry listing what was and wasn't verified.</td></tr>
+</tbody></table>
+<div class="box why"><span class="label">Why the README numbers are generated</span><p>You asked that every number come from a real run. If a person types numbers into a README, they drift from the data over time. Here, <code>bench/report.py</code> and <code>rag/evaluate.py render</code> rewrite those sections from the result files. To change the wording, edit those scripts, not the README.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="next"><span class="step-num">10</span>What is left</h2>
+<ol>
+  <li><strong>The real Mistral-7B run</strong> needs a CUDA GPU with at least 24 GB and about 14.5 GB of downloads, so it waits for your go-ahead. Steps: <code>uv sync --frozen --extra gpu</code>, <code>scripts/build_llamacpp.sh --cuda</code>, train with <code>configs/mistral7b.yaml</code>, merge, convert, then benchmark with <code>configs/bench_mistral7b.yaml</code>. Results go to <code>results/mistral7b/</code>.</li>
+  <li>GPU speed numbers (same requirement).</li>
+  <li>Shuffle answer options during training to remove the letter bias (D-14).</li>
+  <li>Train citation-style answers so the RAG agent cites sources (D-15).</li>
+  <li>Build the agent Docker image and send traces to a real Langfuse instance, on a normal network.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="filemap">Full file map</h2>
+<p>Every committed file, in the order it appears in the walkthrough. "Generated" files are created by running the steps and are not in Git.</p>
+<table class="files"><thead><tr><th>Step</th><th>Path</th><th>Kind</th></tr></thead><tbody>
+  <tr><td>1</td><td><code>pyproject.toml</code>, <code>uv.lock</code>, <code>.python-version</code>, <code>.gitignore</code></td><td>Environment</td></tr>
+  <tr><td>1</td><td><code>scripts/build_llamacpp.sh</code></td><td>Script</td></tr>
+  <tr><td>2</td><td><code>src/esg_llm/data.py</code></td><td>Code</td></tr>
+  <tr><td>2</td><td><code>results/data_manifest.json</code></td><td>Result</td></tr>
+  <tr><td>2</td><td><code>tests/test_data.py</code></td><td>Test</td></tr>
+  <tr><td>3</td><td><code>configs/smoke.yaml</code>, <code>configs/mistral7b.yaml</code></td><td>Config</td></tr>
+  <tr><td>3</td><td><code>src/esg_llm/config.py</code>, <code>src/esg_llm/train.py</code></td><td>Code</td></tr>
+  <tr><td>3</td><td><code>results/train_summary_smoke.json</code></td><td>Result</td></tr>
+  <tr><td>3</td><td><code>tests/test_train_config.py</code></td><td>Test</td></tr>
+  <tr><td>4</td><td><code>src/esg_llm/merge.py</code>, <code>src/esg_llm/convert.py</code></td><td>Code</td></tr>
+  <tr><td>4</td><td><code>results/gguf/ft-manifest.json</code>, <code>results/gguf/base-manifest.json</code></td><td>Result</td></tr>
+  <tr><td>4</td><td><code>tests/test_convert.py</code></td><td>Test</td></tr>
+  <tr><td>5</td><td><code>configs/bench_smoke.yaml</code>, <code>configs/bench_mistral7b.yaml</code>, <code>configs/bench_ci.yaml</code></td><td>Config</td></tr>
+  <tr><td>5</td><td><code>src/esg_llm/bench/llamacpp.py</code>, <code>quality.py</code>, <code>run.py</code>, <code>report.py</code></td><td>Code</td></tr>
+  <tr><td>5</td><td><code>results/benchmarks.csv</code>, <code>benchmarks.md</code>, <code>claims.md</code>, <code>bench_meta.json</code>, <code>charts/metrics.png</code>, <code>charts/quality_vs_latency.png</code></td><td>Result</td></tr>
+  <tr><td>5</td><td><code>tests/test_bench.py</code>, <code>tests/test_report.py</code></td><td>Test</td></tr>
+  <tr><td>6</td><td><code>docker/llama-server.Dockerfile</code>, <code>docker/agent.Dockerfile</code>, <code>docker-compose.yml</code>, <code>.dockerignore</code></td><td>Container</td></tr>
+  <tr><td>7</td><td><code>src/esg_llm/rag/retrieval.py</code>, <code>llm.py</code>, <code>agent.py</code>, <code>evaluate.py</code>, <code>src/esg_llm/api.py</code></td><td>Code</td></tr>
+  <tr><td>7</td><td><code>results/rag_retrieval.csv</code>, <code>results/rag_e2e.json</code></td><td>Result</td></tr>
+  <tr><td>7</td><td><code>tests/test_rag_api.py</code></td><td>Test</td></tr>
+  <tr><td>8</td><td><code>scripts/smoke_pipeline.sh</code>, <code>../.github/workflows/mistral-esg-llamacpp.yml</code></td><td>Script / CI</td></tr>
+  <tr><td>9</td><td><code>README.md</code>, <code>entrypoint.md</code>, <code>decisions.md</code>, <code>docs/walkthrough.html</code></td><td>Docs</td></tr>
+  <tr><td class="muted">gen.</td><td class="muted"><code>data/</code>, <code>models/</code>, <code>outputs/</code>, <code>third_party/</code>, <code>mlflow.db</code>, <code>results/raw/</code></td><td class="muted">Generated, gitignored</td></tr>
+</tbody></table>
+
+<h2 id="glossary">Glossary</h2>
+<table><tbody>
+  <tr><th>ESG</th><td>Environmental, Social and Governance: how companies report on climate, people and management.</td></tr>
+  <tr><th>Fine-tuning</th><td>Extra training on a specific task, starting from an existing model.</td></tr>
+  <tr><th>LoRA / QLoRA</th><td>Training a small add-on instead of the whole model. QLoRA also holds the base model in 4-bit to save GPU memory.</td></tr>
+  <tr><th>Adapter / merge</th><td>The adapter is the small trained add-on. Merging folds it back into the model.</td></tr>
+  <tr><th>GGUF</th><td>llama.cpp's single-file model format.</td></tr>
+  <tr><th>Quantization (F16, Q8_0, Q4_K_M)</th><td>Storing weights with fewer bits: 16, 8, or about 4–5. Smaller files, usually faster, slightly less accurate.</td></tr>
+  <tr><th>Perplexity</th><td>How surprised the model is by a text. Lower means it predicts the text better.</td></tr>
+  <tr><th>p50 / p95 latency</th><td>Half the requests finish faster than p50; 95% finish faster than p95.</td></tr>
+  <tr><th>Exact match</th><td>Share of questions where the answer letter is exactly right.</td></tr>
+  <tr><th>ROUGE-L</th><td>Word-overlap score between an answer and the reference.</td></tr>
+  <tr><th>LLM-as-judge</th><td>Another model grades the answers.</td></tr>
+  <tr><th>McNemar test</th><td>Compares two models on the same questions and asks whether the difference could be luck. p below 0.05 means probably not luck.</td></tr>
+  <tr><th>RAG</th><td>Retrieval-augmented generation: find relevant documents, then answer using them.</td></tr>
+  <tr><th>BM25 / embeddings / RRF</th><td>Keyword search, meaning-based search, and a simple way to merge their rankings.</td></tr>
+  <tr><th>RAGAS</th><td>A library that scores RAG answers, for example whether they stick to the retrieved text.</td></tr>
+  <tr><th>MLflow / Langfuse</th><td>MLflow records training runs. Langfuse records what an agent did on each request.</td></tr>
+</tbody></table>
+<p class="muted">Generated alongside the project on 2026-12-12. Numbers are copied from <code>results/</code>; if you rerun the pipeline, the README updates itself but this page does not.</p>
+</main>
+</div>
+</body>
+</html>
